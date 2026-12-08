@@ -18,7 +18,7 @@
 
 exitonerror() {
 	# test rc code
-	if test $1 -ne 0; then
+	if test "$1" -ne 0; then
 		# display error string
 		echo "$2"
 
@@ -40,7 +40,7 @@ exitonerror() {
 # parameters passed: none
 #############################################################################
 
-getdevice () {
+getdevice() {
 	# call a perl function to get the LINUXLIVE device
 	# LINUXLIVE partition could be 1 (vfat) or 2 (ext4)
 	DEVICE=$(perl -e 'use strict; use warnings; do {
@@ -107,7 +107,7 @@ getpnofromlabel() {
 							last OUTER;
 						}
 					}
-					print "$partno";' "$1" "$2" )
+					print "$partno";' "$1" "$2")
 	# check if partition no found
 	# if partition no = 0 not found
 	echo "${PARTN}"
@@ -126,7 +126,7 @@ getpnofromlabel() {
 # exits on error if any error occurs
 # parameters passed: LABEL
 ##########################################################################################
-umountlabel () {
+umountlabel() {
 	# get the path of the LINUXLIVE, MACRIUM, MCTREC, writable
 	# all are on the same device.
 	DEVICE=$(getdevice)
@@ -146,7 +146,7 @@ umountlabel () {
 	# all are on the same device
 
 	# get partition number from the device and LABEL
-	echo "${EXTRAVERBOSE:+"calling getpnofromlabel: ${DEVICE} "$1"" } "
+	echo '${EXTRAVERBOSE:+"calling getpnofromlabel: ${DEVICE} "$1"" }"'
 	PARTNO=$(getpnofromlabel "${DEVICE}" "$1")
 
 	# check for return of error
@@ -154,13 +154,13 @@ umountlabel () {
 
 	echo "${EXTRAVERBOSE:+"getpnofromlabel: device;partno: ${DEVICE} ${PARTNO}"}"
 
-	echo "${EXTRAVERBOSE:+"umountlabel: unmounting ${DEVICE}${PARTNO}"}" 
+	echo "${EXTRAVERBOSE:+"umountlabel: unmounting ${DEVICE}${PARTNO}"}"
 	PARTITION="${DEVICE}${PARTNO}"
 
 	# get a list of mount points for the partition
 	# unmount all of them,
 	# the bash parameters are partition_no and true/null for verbose/quiet
-	RESULT=$(perl -e 'use strict; use warnings;
+	perl -e 'use strict; use warnings;
 				my $partition = shift;
 				my $verbose = shift;
 				my @list = `findmnt -o TARGET $partition`;
@@ -172,7 +172,7 @@ umountlabel () {
 					} else {
 						system("umount $list[$i]");
 					}
-				}' "${PARTITION}" "${VERBOSE}";)
+				}' "${PARTITION}" "${VERBOSE}"
 }
 
 #############################################################################################
@@ -239,7 +239,7 @@ linuxlivedata() {
 					  # else return partno = 0
 					  print "$partno $uuid";' "$1")
 	# return 0 on success, 10 otherse
-	PARTNO=`echo "${PARTNOUUID}" | cut -d " " -f1`
+	PARTNO=$(echo "${PARTNOUUID}" | cut -d " " -f1)
 	if test "${PARTNO}" -eq 0; then
 		# LINUXLIVE not found
 		echo "${PARTNOUUID}"
@@ -257,14 +257,13 @@ linuxlivedata() {
 # parameters passed: copy or nothing
 # if copy is passed then cdrom is copied to LINUXLIVE
 #########################################################################
-installgrub () {
+installgrub() {
 	# if copy given as first parameter
 	# get device for grub install
 	DEVICE=$(getdevice)
 	# check for errors
 	exitonerror "$?" "installgrub: getdevice could not find LINUXLIVE"
 	echo "${EXTRAVERBOSE:+"getdevice returned device ${DEVICE}"}"
-
 
 	# the device may be p1 LINUXLIVE vfat...
 	# or                p1 EFILIVE ; p2 LINUXLIVE ...
@@ -274,7 +273,7 @@ installgrub () {
 
 		# get distro name from /mnt/cdrom/.disk/info
 		# to be used by copygrub
-		DISTRONAME=`getdistroname`;
+		DISTRONAME=$(getdistroname)
 
 		# echo distro name
 		echo "${EXTRAVERBOSE:+"distro name: ${DISTRONAME}"}"
@@ -290,8 +289,8 @@ installgrub () {
 		# for verbose
 
 		# RESULT = partno uuid. separate them
-		PARTNO=`echo ${PARTNOUUID} | cut -d " " -f1`
-		UUID=`echo ${PARTNOUUID} | cut -d " " -f2`
+		PARTNO=$(echo "${PARTNOUUID}" | cut -d " " -f1)
+		UUID=$(echo "${PARTNOUUID}" | cut -d " " -f2)
 		echo "${EXTRAVERBOSE:+"linuxlivedata returned partno = ${PARTNO}: uuid = ${UUID}"}"
 
 		# if LINUXLIVE is partition 1 it is vfat
@@ -351,7 +350,7 @@ installgrub () {
 	echo "install-grub ${VERBOSE:+"-v"} on ${DEVICE}"
 
 	# only install grub on amd64
-	ARCH=`arch`
+	ARCH=$(arch)
 	if test "${ARCH}" = "x86_64"; then
 		grub-install --uefi-secure-boot --no-floppy --removable --target=x86_64-efi "${DEVICE}"
 		exitonerror $? "Error installing grub"
@@ -360,23 +359,22 @@ installgrub () {
 	fi
 }
 
-
 ################################################################
 # function to get distro name from cdrom/.disk/info
 # the name is used for grub.cfg
 # parameters passed: none
 # the global variable DISTRONAME is set
 ################################################################
-getdistroname () {
+getdistroname() {
 	# get the long name
 	# Ubuntu-Cinnamon 26.04 "Resolute Raccoon" - Release amd64 (20260423.1)
 	# strip from ' - Release ...to end
 	# replace each " with \"
-	LIST=`cat /root/cdrom/.disk/info`;
+	LIST=$(cat /root/cdrom/.disk/info)
 	DISTRONAME=$(perl -e 'my $name = shift; $name =~ s/ - .*$//;
 							$name =~ s/"//g;
 							chomp($name);
-							print "$name";' "${LIST}");
+							print "$name";' "${LIST}")
 
 	echo "${DISTRONAME}"
 }
@@ -396,7 +394,7 @@ copygrub() {
 	exitonerror $? "Error moving grub.cfg to grub.cfg.original"
 
 	# create /mnt/LABEL/boot/grub/grub.cfg
-echo "set timeout=30
+	echo "set timeout=30
 
 loadfont unicode
 
@@ -459,7 +457,7 @@ menuentry 'Boot from next volume' {
 menuentry 'UEFI Firmware Settings' {
     fwsetup
 }
-fi" > "/mnt/$1/boot/grub/grub.cfg"
+fi" >"/mnt/$1/boot/grub/grub.cfg"
 }
 
 ##################################################################################
@@ -471,7 +469,7 @@ fi" > "/mnt/$1/boot/grub/grub.cfg"
 #                   3. optional "exclude" exlude boot and EFI directories to LINUXLIVE
 #                   form is: /mnt/LABEL/target_directory
 ##################################################################################
-copyfiles () {
+copyfiles() {
 	# umounts device
 	# mounts device
 	# if /mnt/$2 contains files remove all files first
@@ -494,7 +492,6 @@ copyfiles () {
 	# make the directory if it does not exist
 	test -d "$2" || mkdir -p ${VERBOSE:+"-v"} "$2"
 
-
 	# print message
 	echo "copying $1 -> $2"
 
@@ -508,13 +505,12 @@ copyfiles () {
 		# copying /root/cdrom/ /mnt/LINUXLIVE (vfat)
 		rsync -rz --mkpath --no-links "${1}" "${2}"
 	fi
-#	cp -dR -T ${EXTRAVERBOSE:+"-v"} "$1" "$2"
+	#	cp -dR -T ${EXTRAVERBOSE:+"-v"} "$1" "$2"
 	exitonerror $? "copyfiles: Could not copy $1 files to $2" "/mnt/${LABEL}"
 	# umount device which must be in fstab
 	echo "copyfiles: un mounting /mnt/${LABEL}"
 	umountlabel "${LABEL}"
 }
-
 
 ##################################################################
 # function to format a list of partitions
@@ -525,14 +521,14 @@ copyfiles () {
 #################################################################
 formatpartitions() {
 	# get the device of LINUXLIVE
-echo "getting device"
+	echo "getting device"
 	DEVICE=$(getdevice)
 	exitonerror "$?" "getdevice() returned an error"
 
 	# the device is now DEVICE.
 	# get the partition number from the label
 	# $1 contains the list of partitions
-	for label in $(echo "${1}"); do
+	for label in $("${1}"); do
 		# umount the partition
 		umountlabel "${label}"
 
@@ -543,45 +539,48 @@ echo "getting device"
 
 		# format the partion. The fs and uuid depend on the partition
 		case "${label}" in
-			"EFILIVE")   mkfs.vfat ${VERBOSE:+"-v"} -n "EFILIVE" "${DEVICE}${PARTN}";;
-			"MACRIUM")   mkfs.vfat ${VERBOSE:+"-v"} -n "MACRIUM" -i "${MACRIUMUUID}" "${DEVICE}${PARTN}";;
-			"MCTREC")    mkfs.vfat ${VERBOSE:+"-v"} -n "MCTREC" -i "${MCTRECUUID}" "${DEVICE}${PARTN}";;
-			"data")      mkfs.ntfs ${VERBOSE:+"-v"} -L "data" -Q "${DEVICE}${PARTN}";;
-			"writable")  mkfs.ext4 ${VERBOSE:+"-v"} -L "writable" -j -F "${DEVICE}${PARTN}"; copyinitialise;;
-			"LINUXLIVE") 	# partition 1 will be vfat with uuid
-							# partition 2 will be ext4 with uud
-							if test "${PARTN}" -eq 2; then
-								# ext4
-								# use UUID if it was given on the command line
-								# else use the default LINUXLIVEUUID
-								if test "${UUID}" = "0"; then
-									# no uuid given use default
-									mkfs.ext4 -j -L LINUXLIVE ${VERBOSE:+"-v"} -F -U "${LINUXLIVEUUID}" "${DEVICE}${PARTN}"
-									exitonerror "$?" "formatpartitions: Error formatting ${label} ${DEVICE}${PARTN}"
-								else
-									# use the given UUID
-									mkfs.ext4 -j -L LINUXLIVE ${VERBOSE:+"-v"} -F -U "${UUID}" "${DEVICE}${PARTN}"
-									exitonerror "$?" "formatpartitions: Error formatting ${label} ${DEVICE}${PARTN}"
-								fi
-							elif test "${PARTN}" -eq 1; then
-								# vfat
-								# use UUID if it was given on the command line
-								# else use the default LINUXLIVEUUID
-								if test "${UUID}" = "0"; then
-									# no uuid given use default
-									mkfs.vfat -n LINUXLIVE ${VERBOSE:+"-v"} -i "${LINUXLIVEVOLID}" "${DEVICE}${PARTN}"
-									exitonerror "$?" "formatpartitions: Error formatting ${label} ${DEVICE}${PARTN}"
-								else
-									# use the given UUID
-									mkfs.vfat -n LINUXLIVE ${VERBOSE:+"-v"} -i "${UUID}" "${DEVICE}${PARTN}"
-									exitonerror "$?" "formatpartitions: Error formatting ${label} ${DEVICE}${PARTN}"
-								fi
-							else
-								# the partition no is not 1 or 2.
-								# this is an error
-								exitonerror 1 "formatpartitions: LINUXLIVE partition no is not 1 or 2: ${PARTN}"
-							fi;;
-			*)        exitonerror 1 "formatpartitions: ${label} is an unknown partition";;
+		"EFILIVE") mkfs.vfat ${VERBOSE:+"-v"} -n "EFILIVE" "${DEVICE}${PARTN}" ;;
+		"MACRIUM") mkfs.vfat ${VERBOSE:+"-v"} -n "MACRIUM" -i "${MACRIUMUUID}" "${DEVICE}${PARTN}" ;;
+		"MCTREC") mkfs.vfat ${VERBOSE:+"-v"} -n "MCTREC" -i "${MCTRECUUID}" "${DEVICE}${PARTN}" ;;
+		"data") mkfs.ntfs ${VERBOSE:+"-v"} -L "data" -Q "${DEVICE}${PARTN}" ;;
+		"writable")
+			mkfs.ext4 ${VERBOSE:+"-v"} -L "writable" -j -F "${DEVICE}${PARTN}"
+			copyinitialise
+			;;
+		"LINUXLIVE") # partition 1 will be vfat with uuid
+			# partition 2 will be ext4 with uud
+			if test "${PARTN}" -eq 2; then
+				# ext4
+				# use UUID if it was given on the command line
+				# else use the default LINUXLIVEUUID
+				if test "${UUID}" = "0"; then
+					# no uuid given use default
+					mkfs.ext4 -j -L LINUXLIVE ${VERBOSE:+"-v"} -F -U "${LINUXLIVEUUID}" "${DEVICE}${PARTN}"
+					exitonerror "$?" "formatpartitions: Error formatting ${label} ${DEVICE}${PARTN}"
+				else
+					# use the given UUID
+					mkfs.ext4 -j -L LINUXLIVE ${VERBOSE:+"-v"} -F -U "${UUID}" "${DEVICE}${PARTN}"
+					exitonerror "$?" "formatpartitions: Error formatting ${label} ${DEVICE}${PARTN}"
+				fi
+			elif test "${PARTN}" -eq 1; then
+				# vfat
+				# use UUID if it was given on the command line
+				# else use the default LINUXLIVEUUID
+				if test "${UUID}" = "0"; then
+					# no uuid given use default
+					mkfs.vfat -n LINUXLIVE ${VERBOSE:+"-v"} -i "${LINUXLIVEVOLID}" "${DEVICE}${PARTN}"
+					exitonerror "$?" "formatpartitions: Error formatting ${label} ${DEVICE}${PARTN}"
+				else
+					# use the given UUID
+					mkfs.vfat -n LINUXLIVE ${VERBOSE:+"-v"} -i "${UUID}" "${DEVICE}${PARTN}"
+					exitonerror "$?" "formatpartitions: Error formatting ${label} ${DEVICE}${PARTN}"
+				fi
+			else
+				# the partition no is not 1 or 2.
+				# this is an error
+				exitonerror 1 "formatpartitions: LINUXLIVE partition no is not 1 or 2: ${PARTN}"
+			fi ;;
+		*) exitonerror 1 "formatpartitions: ${label} is an unknown partition" ;;
 		esac
 	done
 }
@@ -598,7 +597,7 @@ mountcopypermissions() {
 	# mount the cdrom
 	# umount it first if mounted
 	# since the wrong one may be mounted
-	findmnt /mnt/cdrom > /dev/null 2>&1
+	findmnt /mnt/cdrom >/dev/null 2>&1
 	if test "$?" -eq 0; then
 		umount ${VERBOSE:+"-v"} "/mnt/cdrom"
 		exitonerror $? "Error umounting $1"
@@ -630,25 +629,25 @@ mountcopypermissions() {
 
 # usage function
 usage() {
-	echo "-c isoimage : create /root/cdrom with iso image";
+	echo "-c isoimage : create /root/cdrom with iso image"
 	echo "-i install grub and copy cdrom files to LINUXLIVE and copy initialise-linux to /mnt/writable/upper/root/"
 	echo "-I install grub only"
 	echo "-F [\"label1 label2 ..\"] format the partitions from the list -e or -f override -F"
 	echo "-U uuid / volume id of LINUXLIVE partition"
 	echo "	ext4 default ${LINUXLIVEUUID}"
 	echo "	vfat default ${LINUXLIVEVOLID}"
-	echo "-m copy MACRIUM files to MACRIUM partition";
-	echo "-t copy MCTREC files to MCTREC partition";
-	echo "-e partition disk LINUXLIVE as ext4, separate from EFI partition";
-	echo "-f partition disk LINUXLIVE as fat32. combined with EFI parttion";
-	echo "-E size in GB of EFILIVE partition, default = ${EFISIZE}GB";
-	echo "-M size in GB of MACRIUM parition, default = ${MASIZE}GB";
-	echo "-L size in GB of LINUXLIVE partition, default = ${LLIVESIZE}GB";
-	echo "-W size in GB of writable partition, default = ${WSIZE}GB";
-	echo "-T size in GB of MCTREC partition, default = ${MCTSIZE}GB";
+	echo "-m copy MACRIUM files to MACRIUM partition"
+	echo "-t copy MCTREC files to MCTREC partition"
+	echo "-e partition disk LINUXLIVE as ext4, separate from EFI partition"
+	echo "-f partition disk LINUXLIVE as fat32. combined with EFI parttion"
+	echo "-E size in GB of EFILIVE partition, default = ${EFISIZE}GB"
+	echo "-M size in GB of MACRIUM parition, default = ${MASIZE}GB"
+	echo "-L size in GB of LINUXLIVE partition, default = ${LLIVESIZE}GB"
+	echo "-W size in GB of writable partition, default = ${WSIZE}GB"
+	echo "-T size in GB of MCTREC partition, default = ${MCTSIZE}GB"
 	echo "-v verbose for everything except file copy/move"
 	echo "-V verbose for everything"
-	exit 0;
+	exit 0
 }
 
 #################################################################
@@ -658,11 +657,11 @@ usage() {
 # set partition disk to false, unless -p or -D or -W or -M passed
 PARTDISK="false"
 # default values for partdisk.pl in GB
-EFISIZE=2;
-LLIVESIZE=8;
-WSIZE=10;
-MCTSIZE=8;
-MASIZE=2;
+EFISIZE=2
+LLIVESIZE=8
+WSIZE=10
+MCTSIZE=8
+MASIZE=2
 FLIST=""
 
 # default values for switches
@@ -697,27 +696,50 @@ MCTRECUUID=44444444
 # source path for MACRIUM and MCTREC files.
 MSOURCE="/mnt/debhome/livesystem"
 
-while getopts F:efiU:Ic:D:W:M:L:T:mtvVh opt
-do
-	case ${opt} in
-		F) FORMAT="true"; FLIST="${OPTARG}";;
-		f) VFATOPTION="true"; PARTDISK="true";;
-		e) EXT4OPTION="true"; PARTDISK="true";;
-		I) INSTALLGRUB="true";;
-		U) UUID="${OPTARG}";;
-		E) EFISIZE="${OPTARG}";;
-		i) INSTALLGRUBCOPY="true";;
-		c) ISOIMAGE="${OPTARG}";;
-		M) MASIZE="${OPTARG}"; PARTDISK="true";;
-		L) LLIVESIZE="${OPTARG}"; PARTDISK="true";;
-		W) WSIZE="${OPTARG}"; PARTDISK="true";;
-		T) MCTSIZE="${OPTARG}"; PARTDISK="true";;
-		m) CPMACRIUM="true";;
-		t) CPMCTREC="true";;
-		v) VERBOSE="true";;
-		V) EXTRAVERBOSE="true"; VERBOSE="true";;
-		h) usage;;
-		\?) usage;;
+while getopts F:eE:fiU:Ic:W:M:L:T:mtvVh opt; do
+	case "${opt}" in
+	F)
+		FORMAT="true"
+		FLIST="${OPTARG}"
+		;;
+	f)
+		VFATOPTION="true"
+		PARTDISK="true"
+		;;
+	e)
+		EXT4OPTION="true"
+		PARTDISK="true"
+		;;
+	I) INSTALLGRUB="true" ;;
+	U) UUID="${OPTARG}" ;;
+	E) EFISIZE="${OPTARG}" ;;
+	i) INSTALLGRUBCOPY="true" ;;
+	c) ISOIMAGE="${OPTARG}" ;;
+	M)
+		MASIZE="${OPTARG}"
+		PARTDISK="true"
+		;;
+	L)
+		LLIVESIZE="${OPTARG}"
+		PARTDISK="true"
+		;;
+	W)
+		WSIZE="${OPTARG}"
+		PARTDISK="true"
+		;;
+	T)
+		MCTSIZE="${OPTARG}"
+		PARTDISK="true"
+		;;
+	m) CPMACRIUM="true" ;;
+	t) CPMCTREC="true" ;;
+	v) VERBOSE="true" ;;
+	V)
+		EXTRAVERBOSE="true"
+		VERBOSE="true"
+		;;
+	h) usage ;;
+	\?) usage ;;
 	esac
 done
 
@@ -770,7 +792,7 @@ fi
 # if -c given, create /root/cdrom else /root/cdrom must already exist
 if test "${ISOIMAGE}" != "none"; then
 	# check iso image exists
-	test -f "${ISOIMAGE}" || exitonerror 1 "${ISOIMAGE}: no such file";
+	test -f "${ISOIMAGE}" || exitonerror 1 "${ISOIMAGE}: no such file"
 
 	# mount the cdrom for coyping files to /root/cdrom
 	# check if /root/cdrom exists
